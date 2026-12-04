@@ -285,7 +285,8 @@ public class DefGenerator
     private static string ResolveTitleCategoryBoxTitle(TaikoBeatmapSetInfo set, string? titleMode)
     {
         bool preferUnicode = !string.Equals(titleMode, "romaji", StringComparison.OrdinalIgnoreCase)
-                             && !string.Equals(titleMode, "title", StringComparison.OrdinalIgnoreCase);
+                             && !string.Equals(titleMode, "title", StringComparison.OrdinalIgnoreCase)
+                             && !string.Equals(titleMode, "roman", StringComparison.OrdinalIgnoreCase);
 
         string unicode = set.Beatmaps.Select(b => b.TitleUnicode).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "";
         string ascii = set.Beatmaps.Select(b => b.Title).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "";
@@ -876,7 +877,7 @@ public class DefGenerator
             "osu" when starForOsuForeColor.HasValue => ColorAndTextFormatter.GetOsuStarForeColorHex(starForOsuForeColor.Value),
             "osu" => ColorAndTextFormatter.ComputeAutoForeColorHex(resolvedBoxColor),
             "box_color" => ColorAndTextFormatter.ComputeSameAsBoxColorHex(resolvedBoxColor, "#FFFFFF"),
-            "borderless" => ColorAndTextFormatter.ComputeBorderlessColorHex(resolvedBoxColor, style.ForeColorOverlayPath, "#FFFFFF"),
+            "borderless" or "overlay_tint" or "frameless" => ColorAndTextFormatter.ComputeBorderlessColorHex(resolvedBoxColor, style.ForeColorOverlayPath, "#FFFFFF"),
             "custom" => ColorAndTextFormatter.NormalizeHexOrFallback(style.ForeColorCustom, "#FFFFFF"),
             _ => null // none
         };
@@ -890,7 +891,7 @@ public class DefGenerator
         {
             "auto" => ColorAndTextFormatter.ComputeAutoBackColorHex(resolvedBoxColor),
             "box_color" => ColorAndTextFormatter.ComputeSameAsBoxColorHex(resolvedBoxColor, "#620616"),
-            "borderless" => ColorAndTextFormatter.ComputeBorderlessColorHex(resolvedBoxColor, style.BackColorOverlayPath, "#620616"),
+            "borderless" or "frameless" or "overlay_tint" => ColorAndTextFormatter.ComputeBorderlessColorHex(resolvedBoxColor, style.BackColorOverlayPath, "#620616"),
             "custom" => ColorAndTextFormatter.NormalizeHexOrFallback(style.BackColorCustom, "#000000"),
             _ => null // none
         };

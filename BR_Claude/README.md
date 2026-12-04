@@ -11,16 +11,16 @@ TaikøNauts 用の `category.def` / `box.def` / `order.def` を自動生成す�
 | 起動方法 | 動作 |
 | :-- | :-- |
 | exe をダブルクリック | GUI を表示(設定編集 → 「設定保存」/「保存して実行」) |
-| ターミナル・バッチから引数なしで起動 | exe と同じフォルダーの `config.json` を読んで CLI 実行(同じウィンドウで続行) |
+| ターミナル・バッチから引数なしで起動 | exe と同じフォルダーの `BR_config.json` を読んで CLI 実行(同じウィンドウで続行) |
 | `--gui` / `--cli` | モードを強制 |
 
 ```bat
 BeatmapRespacer.exe
 BeatmapRespacer.exe --delete-invalid-category
-BeatmapRespacer.exe --config D:\path\to\config.json
+BeatmapRespacer.exe --config D:\path\to\BR_config.json
 ```
 
-* `config.json` が無い場合: 未設定のテンプレートを出力し、エラーを表示して終了コード `1` で終了します。
+* `BR_config.json` が無い場合: 未設定のテンプレートを出力し、エラーを表示して終了コード `1` で終了します。
 * 「無効のカテゴリーを消去」が ON の場合、削除対象のカテゴリー名を表示して確認します。
   CLI では `[y/N]` で確認し、`--delete-invalid-category` を付けるとログ出力のみで確認なしに続行します。
 * 終了コード: `0` 成功 / `1` エラー / `2` キャンセル
@@ -41,12 +41,14 @@ BeatmapRespacer.exe --config D:\path\to\config.json
 各カテゴリーに `category.def` / `order.def`、各ボックスに `box.def` / `order.def` を出力します。
 内容が変わらないファイルは書き換えません(差分生成)。
 
-## config.json
+## BR_config.json
 
-仕様書 3 章の構造そのままです(GUI から保存したものも同じ形式)。
-仕様書に無い追加キーは次の 1 つだけです。
+Antigravity 版・Codex 版と共通仕様の `BR_config.json`（仕様書 3 章準拠）を読み書きするため、エディション間での設定移行が可能です。
+仕様書からの共通拡張項目:
 
 * `categories.title.box_style.genre_source_fallback_to_title` … `#GENRE` が「ソース」のとき、ソースが空なら `#TITLE` を使うトグル
+* `gojuon_en_asc` / `gojuon_en_desc` … 英単語・ローマ字を発音ベースのひらがなに変換して五十音に統合する「英語も五十音順」ソート
+* `#FORECOLOR` / `#BACKCOLOR` の `box_color`（`#BOXCOLOR`と同じ色）・`borderless`（オーバーレイ画像合成、パスは `fore_color_overlay_path` / `back_color_overlay_path`）
 
 ## ビルド
 
@@ -68,7 +70,7 @@ publish.bat
 * **検索クエリ**: `=` は文字列では「含む」、数値では ±0.005 の一致です。`Length` / `length` は**秒**(`3:30`・`180s`・`3m` 可)。
 * **EXPLANATION**: 各項目は値のみを `\n`(バックスラッシュ + n)区切りで出力し、ラベルは付けません。
 * **def ファイルの文字コード**: UTF-8(BOM なし)・改行 LF。
-* **五十音順**: 記号 → 数字 → 英字 → かな(カタカナはひらがな扱い、濁点・小書き・長音は第 1 キーで無視) → 漢字などその他。
+* **五十音順 / 英語も五十音順**: 記号 → 数字 → 英字 → かな(カタカナはひらがな扱い、濁点・小書き・長音は第 1 キーで無視) → 漢字などその他。「英語も五十音順」では英字タイトルも発音ベースのひらがなに変換して五十音に統合します。
 * **カスタムフォルダーの並び順**: コレクション順は使えないため、指定されていた場合は難易度昇順になります。
 * **該当譜面が 0 件**のカスタムフォルダーは出力しません(警告ログあり)。
 * **削除対象**: 無効(OFF・出力なし)カテゴリーの出力フォルダー。`.def` 以外のファイルを含むフォルダーは `.def` のみ削除します。

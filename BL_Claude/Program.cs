@@ -9,7 +9,7 @@ static class Program
 
         使い方:
           BeatmapLinker.exe                         (ダブルクリック: GUI / コンソール・バッチから: CLI)
-          BeatmapLinker.exe --output <出力先>       (初回のみ指定。config.json に保存)
+          BeatmapLinker.exe --output <出力先>       (初回のみ指定。BL_config.json に保存)
 
         オプション:
           --realm <path>    client.realm のパス

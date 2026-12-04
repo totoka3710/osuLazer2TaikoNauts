@@ -23,7 +23,7 @@ osu!lazer に保存されている taiko 譜面を、TaikoNauts の Songs フォ
 2. osu!lazer の `files` フォルダー
 3. TaikoNauts の `Songs` フォルダー
 
-パスの「参照...」ボタンからファイルやフォルダーを選べます。実行結果やエラーはウィンドウ下部に表示されます。指定したパスは、実行ファイルと同じフォルダーにある `config.json` に保存されます。
+パスの「参照...」ボタンからファイルやフォルダーを選べます。実行結果やエラーはウィンドウ下部に表示されます。指定したパスは、実行ファイルと同じフォルダーにある `BL_config.json` に保存されます。
 
 ### コマンドライン
 
@@ -48,7 +48,7 @@ dotnet run --project .\BL_Codex\BeatmapLinker.csproj -- --output-path "D:\TaikoN
 | `--output-path PATH` | TaikoNauts の `Songs` フォルダー |
 | `--realm-schema-version NUMBER` | Realm のスキーマバージョン。通常は自動検出されます |
 
-`realm_path` と `files_path` の既定値は `%APPDATA%\osu\client.realm` と `%APPDATA%\osu\files` です。`output_path` は初回に指定してください。CLIで指定した値も `config.json` に保存され、次回起動時に使われます。オプションに値を渡すと、その項目だけ保存値を上書きします。
+`realm_path` と `files_path` の既定値は `%APPDATA%\osu\client.realm` と `%APPDATA%\osu\files` です。`output_path` は初回に指定してください。CLIで指定した値も `BL_config.json` に保存され、次回起動時に使われます。オプションに値を渡すと、その項目だけ保存値を上書きします。
 
 ## TaikoNauts 側の出力
 
@@ -77,7 +77,7 @@ Songs\
 dotnet publish .\BL_Codex\BeatmapLinker.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true
 ```
 
-生成先は `BL_Codex\bin\Release\net10.0-windows\win-x64\publish\` です。公開用に配布するのは `BeatmapLinker.exe` です。設定ファイル `config.json` は、配布後に初めて実行したとき実行ファイルの隣に作られます。
+生成先は `BL_Codex\bin\Release\net10.0-windows\win-x64\publish\` です。公開用に配布するのは `BeatmapLinker.exe` です。設定ファイル `BL_config.json` は、配布後に初めて実行したとき実行ファイルの隣に作られます。
 
 ## 困ったときは
 

@@ -244,7 +244,7 @@ internal sealed class MainForm : Form
         }
         catch (Exception ex)
         {
-            AppendLog("config.json を読み込めませんでした。初期設定で起動します: " + ex.Message);
+            AppendLog("BR_config.json を読み込めませんでした。初期設定で起動します: " + ex.Message);
             cfg = ConfigManager.CreateTemplate();
         }
 
@@ -252,7 +252,7 @@ internal sealed class MainForm : Form
         _osuTaiko.Text = cfg.Paths.OsuTaikoPath;
         _output.Text = cfg.Paths.OutputPath;
         _useTaikoForTitle.Checked = cfg.General.UseOsuTaikoFolderForTitle;
-        _targetStar.Text = cfg.General.TargetStarRating.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        _targetStar.Text = (cfg.General.TargetStarRating ?? ConfigManager.DefaultTargetStar).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         _deleteDisabled.Checked = cfg.General.DeleteDisabledCategories;
 
         _title.Load(cfg.Categories.Title);

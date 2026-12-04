@@ -23,7 +23,7 @@ internal static class Configuration
     private static readonly JsonSerializerOptions jsonOptions = new() { WriteIndented = true };
 
     public static string ApplicationDirectory { get; } = AppContext.BaseDirectory;
-    public static string ConfigPath => Path.Combine(ApplicationDirectory, "config.json");
+    public static string ConfigPath => Path.Combine(ApplicationDirectory, "BL_config.json");
 
     public static AppConfiguration LoadSaved()
     {

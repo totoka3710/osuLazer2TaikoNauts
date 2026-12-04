@@ -29,7 +29,7 @@ exe をダブルクリックします。`client.realm`・`files` フォルダ・
 ### CLI
 
 ```
-BeatmapLinker.exe --output D:\TaikoNauts\Songs     # 初回: 出力先を指定（config.json に保存）
+BeatmapLinker.exe --output D:\TaikoNauts\Songs     # 初回: 出力先を指定（BL_config.json に保存）
 BeatmapLinker.exe                                  # 2回目以降: 保存済みの設定で実行
 ```
 
@@ -54,7 +54,7 @@ cmd / PowerShell / バッチ / タスクスケジューラなどから起動し�
 
 ### 設定ファイル
 
-`config.json` が exe と同じ場所に作られます。
+`BL_config.json` が exe と同じ場所に作られます。
 
 ```json
 {
@@ -152,6 +152,6 @@ cmd / PowerShell / バッチ / タスクスケジューラなどから起動し�
 | `RealmReader.cs` | `client.realm` の読み取り、太鼓譜面の抽出 |
 | `ManifestManager.cs` | manifest の読み書き、差分の計算 |
 | `Linker.cs` | シンボリックリンクの作成・削除 |
-| `ConfigManager.cs` | `config.json` の管理 |
+| `ConfigManager.cs` | `BL_config.json` の管理 |
 | `Utils.cs` | 禁止文字の置換、権限チェック、起動元の判定 |
 | `Models.cs` | データ型 |

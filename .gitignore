@@ -7,6 +7,10 @@
 # 設定ファイル（ローカルPCのパス情報を含むためGit管理対象外）
 config.json
 **/config.json
+BL_config.json
+**/BL_config.json
+BR_config.json
+**/BR_config.json
 *.tmp
 
 # パッケージ・ツールキャッシュ
@@ -41,3 +45,7 @@ BR_Claude3
 
 # ビルド成果物は別で配布
 **/[Pp]ublish
+
+Antigravity.md
+Claude.md
+Codex.md

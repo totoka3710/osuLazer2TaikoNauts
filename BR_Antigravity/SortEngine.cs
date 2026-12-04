@@ -25,12 +25,12 @@ public static class SortEngine
                 .ThenBy(s => s.FolderName, StringComparer.OrdinalIgnoreCase)
                 .ToList(),
 
-            "gojuon_en_asc" => list
+            "gojuon_en_asc" or "gojuon_english_asc" => list
                 .OrderBy(s => BuildGojuonKey(GetGojuonSource(s.PrimaryTitleUnicode, s.PrimaryTitle), convertEnglishToKana: true), GojuonKeyComparer.Instance)
                 .ThenBy(s => s.FolderName, StringComparer.OrdinalIgnoreCase)
                 .ToList(),
 
-            "gojuon_en_desc" => list
+            "gojuon_en_desc" or "gojuon_english_desc" => list
                 .OrderByDescending(s => BuildGojuonKey(GetGojuonSource(s.PrimaryTitleUnicode, s.PrimaryTitle), convertEnglishToKana: true), GojuonKeyComparer.Instance)
                 .ThenBy(s => s.FolderName, StringComparer.OrdinalIgnoreCase)
                 .ToList(),
@@ -71,12 +71,12 @@ public static class SortEngine
                 .ThenBy(c => c.OrderIndex)
                 .ToList(),
 
-            "gojuon_en_asc" => list
+            "gojuon_en_asc" or "gojuon_english_asc" => list
                 .OrderBy(c => BuildGojuonKey(c.Name, convertEnglishToKana: true), GojuonKeyComparer.Instance)
                 .ThenBy(c => c.OrderIndex)
                 .ToList(),
 
-            "gojuon_en_desc" => list
+            "gojuon_en_desc" or "gojuon_english_desc" => list
                 .OrderByDescending(c => BuildGojuonKey(c.Name, convertEnglishToKana: true), GojuonKeyComparer.Instance)
                 .ThenBy(c => c.OrderIndex)
                 .ToList(),
@@ -124,13 +124,13 @@ public static class SortEngine
                 .ThenBy(b => b.OsuFileName, StringComparer.OrdinalIgnoreCase)
                 .ToList(),
 
-            "gojuon_en_asc" => list
+            "gojuon_en_asc" or "gojuon_english_asc" => list
                 .OrderBy(b => BuildGojuonKey(GetGojuonSource(b.TitleUnicode, b.Title), convertEnglishToKana: true), GojuonKeyComparer.Instance)
                 .ThenBy(b => b.StarRating)
                 .ThenBy(b => b.OsuFileName, StringComparer.OrdinalIgnoreCase)
                 .ToList(),
 
-            "gojuon_en_desc" => list
+            "gojuon_en_desc" or "gojuon_english_desc" => list
                 .OrderByDescending(b => BuildGojuonKey(GetGojuonSource(b.TitleUnicode, b.Title), convertEnglishToKana: true), GojuonKeyComparer.Instance)
                 .ThenBy(b => b.StarRating)
                 .ThenBy(b => b.OsuFileName, StringComparer.OrdinalIgnoreCase)

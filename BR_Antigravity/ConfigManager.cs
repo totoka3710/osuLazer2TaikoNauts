@@ -13,13 +13,15 @@ public class ConfigManager
     {
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true
     };
 
     public ConfigManager(string? configFilePath = null)
     {
         ConfigFilePath = string.IsNullOrWhiteSpace(configFilePath)
-            ? Path.Combine(AppContext.BaseDirectory, "config.json")
+            ? Path.Combine(AppContext.BaseDirectory, "BR_config.json")
             : Path.GetFullPath(configFilePath);
 
         CurrentConfig = CreateDefaultTemplate();
@@ -78,7 +80,7 @@ public class ConfigManager
 
     /// <summary>
     /// CLI 用に設定を読み込みます。
-    /// config.json が存在しない場合は未設定テンプレートを出力し false を返します。
+    /// BR_config.json が存在しない場合は未設定テンプレートを出力し false を返します。
     /// </summary>
     public bool TryLoadForCli(out string? errorMessage)
     {
@@ -90,8 +92,8 @@ public class ConfigManager
             SaveConfig();
             errorMessage =
                 $"エラー: 設定ファイルが見つかりませんでした。\n" +
-                $"テンプレートの config.json を出力しました: {ConfigFilePath}\n" +
-                $"config.json の osu_taiko_path 等を設定するか、GUIモード（エクスプローラーから起動）で設定を行ってください。";
+                $"テンプレートの BR_config.json を出力しました: {ConfigFilePath}\n" +
+                $"BR_config.json の osu_taiko_path 等を設定するか、GUIモード（エクスプローラーから起動）で設定を行ってください。";
             return false;
         }
 
@@ -104,7 +106,7 @@ public class ConfigManager
         }
         catch (Exception ex)
         {
-            errorMessage = $"エラー: config.json の読み込みに失敗しました ({ex.Message})。";
+            errorMessage = $"エラー: BR_config.json の読み込みに失敗しました ({ex.Message})。";
             return false;
         }
     }
@@ -235,7 +237,11 @@ public class ConfigManager
         loaded.Categories ??= new CategoriesConfig();
         loaded.Categories.Title ??= new TitleCategoryConfig();
         loaded.Categories.Title.Order ??= new OrderConfig { BoxSort = "gojuon_asc", SongSort = "difficulty_asc" };
+        loaded.Categories.Title.Order.BoxSort = NormalizeSortKey(loaded.Categories.Title.Order.BoxSort, "gojuon_asc");
+        loaded.Categories.Title.Order.SongSort = NormalizeSortKey(loaded.Categories.Title.Order.SongSort, "difficulty_asc");
         loaded.Categories.Title.BoxStyle ??= new TitleBoxStyleConfig();
+        loaded.Categories.Title.BoxStyle.TitleMode = NormalizeTitleMode(loaded.Categories.Title.BoxStyle.TitleMode);
+        loaded.Categories.Title.BoxStyle.BoxColorMode = NormalizeTitleBoxColorMode(loaded.Categories.Title.BoxStyle.BoxColorMode);
         loaded.Categories.Title.BoxStyle.Explanation ??= new TitleExplanationConfig();
         NormalizeBoxStyleAssets(loaded.Categories.Title.BoxStyle);
         loaded.Categories.Title.CustomFolders ??= new List<CustomFolderConfig>();
@@ -243,6 +249,8 @@ public class ConfigManager
 
         loaded.Categories.Difficulty ??= new DifficultyCategoryConfig();
         loaded.Categories.Difficulty.Order ??= new OrderConfig { BoxSort = "difficulty_asc", SongSort = "difficulty_asc" };
+        loaded.Categories.Difficulty.Order.BoxSort = NormalizeSortKey(loaded.Categories.Difficulty.Order.BoxSort, "difficulty_asc");
+        loaded.Categories.Difficulty.Order.SongSort = NormalizeSortKey(loaded.Categories.Difficulty.Order.SongSort, "difficulty_asc");
         loaded.Categories.Difficulty.BoxStyle ??= new BoxStyleBaseConfig { GenreMode = "none", BoxColorMode = "difficulty_color", ForeColorMode = "osu", BackColorMode = "auto" };
         NormalizeBoxStyleAssets(loaded.Categories.Difficulty.BoxStyle);
         loaded.Categories.Difficulty.CustomFolders ??= new List<CustomFolderConfig>();
@@ -250,13 +258,18 @@ public class ConfigManager
 
         loaded.Categories.Status ??= new StatusCategoryConfig();
         loaded.Categories.Status.Order ??= new OrderConfig { BoxSort = null, SongSort = "gojuon_asc" };
+        loaded.Categories.Status.Order.BoxSort = null;
+        loaded.Categories.Status.Order.SongSort = NormalizeSortKey(loaded.Categories.Status.Order.SongSort, "gojuon_asc");
         loaded.Categories.Status.BoxStyle ??= new BoxStyleBaseConfig { GenreMode = "none", BoxColorMode = "status", ForeColorMode = "auto", BackColorMode = "auto" };
+        loaded.Categories.Status.BoxStyle.BoxColorMode = NormalizeStatusBoxColorMode(loaded.Categories.Status.BoxStyle.BoxColorMode);
         NormalizeBoxStyleAssets(loaded.Categories.Status.BoxStyle);
         loaded.Categories.Status.CustomFolders ??= new List<CustomFolderConfig>();
         NormalizeCustomFolders(loaded.Categories.Status.CustomFolders);
 
         loaded.Categories.Collection ??= new CollectionCategoryConfig();
         loaded.Categories.Collection.Order ??= new OrderConfig { BoxSort = "collection_order", SongSort = "collection_order" };
+        loaded.Categories.Collection.Order.BoxSort = NormalizeSortKey(loaded.Categories.Collection.Order.BoxSort, "collection_order");
+        loaded.Categories.Collection.Order.SongSort = NormalizeSortKey(loaded.Categories.Collection.Order.SongSort, "collection_order");
         loaded.Categories.Collection.BoxStyle ??= new BoxStyleBaseConfig { GenreMode = "none", BoxColorMode = "custom", BoxColorCustom = "#ff87c6", ForeColorMode = "auto", BackColorMode = "auto" };
         NormalizeBoxStyleAssets(loaded.Categories.Collection.BoxStyle);
         loaded.Categories.Collection.CustomFolders ??= new List<CustomFolderConfig>();
@@ -269,10 +282,70 @@ public class ConfigManager
         return loaded;
     }
 
+    private static string NormalizeSortKey(string? sort, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(sort)) return fallback;
+        return sort.Trim().ToLowerInvariant() switch
+        {
+            "gojuon_english_asc" => "gojuon_en_asc",
+            "gojuon_english_desc" => "gojuon_en_desc",
+            var s => s
+        };
+    }
+
+    private static string NormalizeTitleMode(string? mode) =>
+        (mode ?? "unicode_prefer").Trim().ToLowerInvariant() switch
+        {
+            "romaji" or "title" or "roman" => "romaji",
+            _ => "unicode_prefer"
+        };
+
+    private static string NormalizeTitleBoxColorMode(string? mode) =>
+        (mode ?? "ranked_status").Trim().ToLowerInvariant() switch
+        {
+            "status" or "ranked_status" => "ranked_status",
+            "custom" => "custom",
+            "none" => "none",
+            _ => "ranked_status"
+        };
+
+    private static string NormalizeStatusBoxColorMode(string? mode) =>
+        (mode ?? "status").Trim().ToLowerInvariant() switch
+        {
+            "status" or "ranked_status" => "status",
+            "custom" => "custom",
+            "none" => "none",
+            _ => "status"
+        };
+
+    private static string NormalizeForeColorMode(string? mode) =>
+        (mode ?? "auto").Trim().ToLowerInvariant() switch
+        {
+            "overlay_tint" or "frameless" or "borderless" => "borderless",
+            var m when !string.IsNullOrEmpty(m) => m,
+            _ => "auto"
+        };
+
+    private static string NormalizeBackColorMode(string? mode) =>
+        (mode ?? "auto").Trim().ToLowerInvariant() switch
+        {
+            "frameless" or "overlay_tint" or "borderless" => "borderless",
+            var m when !string.IsNullOrEmpty(m) => m,
+            _ => "auto"
+        };
+
     private static void NormalizeBoxStyleAssets(BoxStyleBaseConfig style)
     {
+        style.ForeColorMode = NormalizeForeColorMode(style.ForeColorMode);
+        style.BackColorMode = NormalizeBackColorMode(style.BackColorMode);
         style.ForeColorOverlayPath ??= "";
         style.BackColorOverlayPath ??= "";
+        if (!string.IsNullOrWhiteSpace(style.LegacyOverlayImagePath))
+        {
+            if (string.IsNullOrWhiteSpace(style.ForeColorOverlayPath)) style.ForeColorOverlayPath = style.LegacyOverlayImagePath.Trim();
+            if (string.IsNullOrWhiteSpace(style.BackColorOverlayPath)) style.BackColorOverlayPath = style.LegacyOverlayImagePath.Trim();
+        }
+        style.LegacyOverlayImagePath = null;
         style.BoxFocusSound ??= new AssetRefConfig();
         style.BgImage ??= new AssetRefConfig();
         style.BarImage ??= new AssetRefConfig();
@@ -286,17 +359,23 @@ public class ConfigManager
         {
             f.Title ??= "";
             f.SearchQuery ??= "";
-            f.SongSort = string.IsNullOrWhiteSpace(f.SongSort) ? "difficulty_asc" : f.SongSort;
+            f.SongSort = NormalizeSortKey(f.SongSort, "difficulty_asc");
             f.Genre ??= "";
             f.Explanation ??= "";
             f.BoxColorMode = string.IsNullOrWhiteSpace(f.BoxColorMode) ? "custom" : f.BoxColorMode;
             f.BoxColorCustom = string.IsNullOrWhiteSpace(f.BoxColorCustom) ? "#ff87c6" : f.BoxColorCustom;
-            f.ForeColorMode = string.IsNullOrWhiteSpace(f.ForeColorMode) ? "auto" : f.ForeColorMode;
+            f.ForeColorMode = NormalizeForeColorMode(f.ForeColorMode);
             f.ForeColorCustom = string.IsNullOrWhiteSpace(f.ForeColorCustom) ? "#FFFFFF" : f.ForeColorCustom;
             f.ForeColorOverlayPath ??= "";
-            f.BackColorMode = string.IsNullOrWhiteSpace(f.BackColorMode) ? "auto" : f.BackColorMode;
+            f.BackColorMode = NormalizeBackColorMode(f.BackColorMode);
             f.BackColorCustom = string.IsNullOrWhiteSpace(f.BackColorCustom) ? "#000000" : f.BackColorCustom;
             f.BackColorOverlayPath ??= "";
+            if (!string.IsNullOrWhiteSpace(f.LegacyOverlayImagePath))
+            {
+                if (string.IsNullOrWhiteSpace(f.ForeColorOverlayPath)) f.ForeColorOverlayPath = f.LegacyOverlayImagePath.Trim();
+                if (string.IsNullOrWhiteSpace(f.BackColorOverlayPath)) f.BackColorOverlayPath = f.LegacyOverlayImagePath.Trim();
+            }
+            f.LegacyOverlayImagePath = null;
             f.BoxFocusSound ??= new AssetRefConfig();
             f.BgImage ??= new AssetRefConfig();
             f.BarImage ??= new AssetRefConfig();

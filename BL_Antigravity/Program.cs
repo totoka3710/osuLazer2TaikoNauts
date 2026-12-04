@@ -135,7 +135,7 @@ namespace BeatmapLinker
             if (string.IsNullOrEmpty(config.OutputPath))
             {
                 Console.WriteLine("エラー: output_path が設定されていません。");
-                Console.WriteLine("引数 (--output_path <パス>) を指定するか、config.json を設定してください。");
+                Console.WriteLine("引数 (--output_path <パス>) を指定するか、BL_config.json を設定してください。");
                 return;
             }
 

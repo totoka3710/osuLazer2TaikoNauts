@@ -62,7 +62,7 @@ BL_Antigravity\bin\Release\net10.0-windows\win-x64\publish\BeatmapLinker.exe
 3. **Songs フォルダー**: TaikøNauts の `Songs` フォルダーを指定（例: `D:\TaikøNauts\Songs`）。
 4. **「リンク作成を実行」ボタン** をクリックすると、同期処理が開始されます。
 
-※ 設定したパスは同階層の `config.json` に自動保存され、次回起動時に入力済みとなります。
+※ 設定したパスは同階層の `BL_config.json` に自動保存され、次回起動時に入力済みとなります。
 
 ---
 
@@ -71,7 +71,7 @@ BL_Antigravity\bin\Release\net10.0-windows\win-x64\publish\BeatmapLinker.exe
 コマンドプロンプトや PowerShell、または `.bat` ファイルから実行すると、GUIを開かずにCLIモードで同期が完了します。
 
 ```powershell
-# 設定ファイル (config.json) の内容でそのまま実行
+# 設定ファイル (BL_config.json) の内容でそのまま実行
 .\BeatmapLinker.exe
 
 # 出力先を指定して実行

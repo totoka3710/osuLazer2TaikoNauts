@@ -108,12 +108,12 @@ public sealed class DefGenerator
             var songs = SortEngine.SortSongs(set.Beatmaps, cfg.Order.SongSort);
             var rep = Representative(set.Beatmaps);
             var boxDir = System.IO.Path.Combine(dir, set.FolderName);
-            var title = ColorAndTextFormatter.SanitizeLine(TitleOf(rep, st.TitleMode));
+            var title = ColorAndTextFormatter.SanitizeLine(TitleOf(rep, st.TitleMode ?? "unicode_prefer"));
             if (title.Length == 0) title = set.FolderName;
 
             var f = new BoxFields { Title = title };
-            f.Genre = ResolveGenre(st.GenreMode, st.GenreCustom, st.GenreSourceFallbackToTitle, title, set.Beatmaps, true);
-            f.Explanation = TitleExplanation(set.Beatmaps, rep, st.Explanation);
+            f.Genre = ResolveGenre(st.GenreMode, st.GenreCustom, st.GenreSourceFallbackToTitle ?? false, title, set.Beatmaps, true);
+            f.Explanation = TitleExplanation(set.Beatmaps, rep, st.Explanation ?? new ExplanationConfig());
 
             string? autoBox = null;
             var mode = st.BoxColorMode.ToLowerInvariant();
@@ -131,7 +131,7 @@ public sealed class DefGenerator
             }, rep));
         }
 
-        var sorted = SortEngine.SortByRepresentative(items, x => x.Rep, cfg.Order.BoxSort);
+        var sorted = SortEngine.SortByRepresentative(items, x => x.Rep, cfg.Order.BoxSort ?? "gojuon_asc");
         var boxes = sorted.Select(x => x.Box).ToList();
         boxes.AddRange(BuildCustomBoxes(cfg.CustomFolders, dir));
 
@@ -152,7 +152,7 @@ public sealed class DefGenerator
         var cfg = _cfg.Categories.Difficulty;
         var st = cfg.BoxStyle;
         var dir = System.IO.Path.Combine(_paths.OutputRoot, FolderDifficulty);
-        bool desc = cfg.Order.BoxSort.EndsWith("_desc", StringComparison.OrdinalIgnoreCase);
+        bool desc = (cfg.Order.BoxSort ?? "difficulty_asc").EndsWith("_desc", StringComparison.OrdinalIgnoreCase);
 
         var groups = _lib.All
             .GroupBy(b => Math.Max(0, (int)Math.Floor(b.StarRating)))
@@ -266,7 +266,7 @@ public sealed class DefGenerator
             });
         }
 
-        var key = cfg.Order.BoxSort;
+        var key = cfg.Order.BoxSort ?? "collection_order";
         List<BoxPlan> boxes =
             key.StartsWith("gojuon", StringComparison.OrdinalIgnoreCase) || key.StartsWith("romaji", StringComparison.OrdinalIgnoreCase)
                 ? SortEngine.SortByName(items, b => b.Title, key)
@@ -390,7 +390,9 @@ public sealed class DefGenerator
         !string.IsNullOrWhiteSpace(a) ? a! : (b ?? "");
 
     private static string TitleOf(BeatmapRecord r, string mode) =>
-        mode.Equals("title", StringComparison.OrdinalIgnoreCase)
+        mode.Equals("romaji", StringComparison.OrdinalIgnoreCase)
+            || mode.Equals("title", StringComparison.OrdinalIgnoreCase)
+            || mode.Equals("roman", StringComparison.OrdinalIgnoreCase)
             ? Prefer(r.Title, r.TitleUnicode)
             : Prefer(r.TitleUnicode, r.Title);
 
@@ -474,6 +476,8 @@ public sealed class DefGenerator
             "none" => null,
             "custom" => CustomColor(s.ForeColorCustom, "#FORECOLOR"),
             "osu" => osuFore ?? ColorAndTextFormatter.AutoForeColor(box),
+            "box_color" => ColorAndTextFormatter.SameAsBoxColor(box, "#FFFFFF"),
+            "borderless" or "overlay_tint" or "frameless" => ResolveBorderlessColor(box, s.ForeColorOverlayPath, "#FFFFFF", "#FORECOLOR"),
             _ => ColorAndTextFormatter.AutoForeColor(box),
         };
 
@@ -481,10 +485,20 @@ public sealed class DefGenerator
         {
             "none" => null,
             "custom" => CustomColor(s.BackColorCustom, "#BACKCOLOR"),
+            "box_color" => ColorAndTextFormatter.SameAsBoxColor(box, "#620616"),
+            "borderless" or "frameless" or "overlay_tint" => ResolveBorderlessColor(box, s.BackColorOverlayPath, "#620616", "#BACKCOLOR"),
             _ => ColorAndTextFormatter.AutoBackColor(box),
         };
 
         f.UseBarDecoration = s.UseBarDecoration;
+    }
+
+    private string ResolveBorderlessColor(string? boxHex, string? overlayPath, string fallback, string what)
+    {
+        var result = ColorAndTextFormatter.BorderlessColor(boxHex, overlayPath, fallback, out bool usedOverlay);
+        if (!usedOverlay)
+            WarnOnce($"overlay:{what}:{overlayPath}", $"警告: {what} のオーバーレイ画像が読み込めないためベースカラーを使用します: {overlayPath}");
+        return result;
     }
 
     private string? CustomColor(string text, string what)

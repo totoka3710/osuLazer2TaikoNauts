@@ -22,9 +22,11 @@ namespace BeatmapLinker
         private readonly string _configPath;
         public Config CurrentConfig { get; private set; }
 
-        public ConfigManager(string configPath = "config.json")
+        public ConfigManager(string? configPath = null)
         {
-            _configPath = configPath;
+            _configPath = string.IsNullOrWhiteSpace(configPath)
+                ? Path.Combine(AppContext.BaseDirectory, "BL_config.json")
+                : configPath;
             string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
             string defaultOsu = Path.Combine(appData, "osu");
             
@@ -53,7 +55,7 @@ namespace BeatmapLinker
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"config.json の読み込みに失敗しました。デフォルト値を使用します。 ({ex.Message})");
+                    Console.WriteLine($"BL_config.json の読み込みに失敗しました。デフォルト値を使用します。 ({ex.Message})");
                 }
             }
             else

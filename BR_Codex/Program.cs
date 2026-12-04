@@ -30,7 +30,7 @@ internal static class Program
         if (!File.Exists(config.FilePath))
         {
             config.WriteTemplate();
-            Console.Error.WriteLine($"config.json がないためテンプレートを作成しました: {config.FilePath}");
+            Console.Error.WriteLine($"BR_config.json がないためテンプレートを作成しました: {config.FilePath}");
             return 1;
         }
         try

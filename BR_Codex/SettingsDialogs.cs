@@ -51,13 +51,24 @@ internal static class SettingsUi
     public static Choice[] SortChoices(params string[] keys) => keys.Select(key => new Choice(key switch
     {
         "gojuon_asc" => "五十音順（昇順）", "gojuon_desc" => "五十音順（降順）",
-        "gojuon_english_asc" => "英語も五十音順（昇順）", "gojuon_english_desc" => "英語も五十音順（降順）",
+        "gojuon_en_asc" => "英語も五十音順（昇順）", "gojuon_en_desc" => "英語も五十音順（降順）",
         "romaji_asc" => "ローマ字順（昇順）", "romaji_desc" => "ローマ字順（降順）",
         "difficulty_asc" => "難易度順（昇順）", "difficulty_desc" => "難易度順（降順）",
         "collection_order" => "osu!のコレクション順", "fixed" => "固定順（仕様書の順番）", _ => key
     }, key)).ToArray();
 
-    public static IEnumerable<Choice> ModeChoices(IEnumerable<string> modes) => modes.Select(mode => new Choice(mode switch { "beatmap" => "譜面セットから選ぶ", "absolute_path" => "絶対パスを指定", "auto" => "自動", "osu" => "osu!の難易度カラー", "custom" => "カスタム入力", "none" => "出力しない", "frameless" => "フチなし（オーバーレイ画像）", "overlay_tint" => "オーバーレイに馴染む色", "box_color" => "#BOXCOLORと同じ色", _ => mode }, mode));
+    public static IEnumerable<Choice> ModeChoices(IEnumerable<string> modes, bool isBackColor = false) => modes.Select(mode => new Choice(mode switch
+    {
+        "beatmap" => "譜面セットから選ぶ",
+        "absolute_path" => "絶対パスを指定",
+        "auto" => "自動",
+        "osu" => "osu!の難易度カラー",
+        "custom" => "カスタム入力",
+        "none" => "出力しない",
+        "borderless" => isBackColor ? "フチなし（オーバーレイ画像）" : "オーバーレイに馴染む色",
+        "box_color" => "#BOXCOLORと同じ色",
+        _ => mode
+    }, mode));
 
     public static JsonObject CloneObject(JsonNode? input) => input?.DeepClone() as JsonObject ?? new JsonObject();
 
@@ -95,14 +106,16 @@ internal sealed class CategoryEditorDialog : Form
 
         if (category is "title" or "difficulty")
         {
-            string[] keys = category == "title" ? ["gojuon_asc", "gojuon_desc", "gojuon_english_asc", "gojuon_english_desc", "romaji_asc", "romaji_desc"] : ["difficulty_asc", "difficulty_desc"];
-            boxSort = SettingsUi.Combo(SettingsUi.SortChoices(keys), data.At("box_sort").Text(keys[0]));
+            string[] keys = category == "title" ? ["gojuon_asc", "gojuon_desc", "gojuon_en_asc", "gojuon_en_desc", "romaji_asc", "romaji_desc"] : ["difficulty_asc", "difficulty_desc"];
+            string currentBoxSort = Configuration.NormalizeSortKey((data.At("order", "box_sort") ?? data.At("box_sort")).Text(), keys[0]);
+            boxSort = SettingsUi.Combo(SettingsUi.SortChoices(keys), currentBoxSort);
             SettingsUi.AddRow(table, "ボックスの並び順", boxSort);
         }
         else if (category == "collection")
         {
-            string[] keys = ["gojuon_asc", "gojuon_desc", "gojuon_english_asc", "gojuon_english_desc", "romaji_asc", "romaji_desc", "collection_order"];
-            boxSort = SettingsUi.Combo(SettingsUi.SortChoices(keys), data.At("box_sort").Text("collection_order"));
+            string[] keys = ["gojuon_asc", "gojuon_desc", "gojuon_en_asc", "gojuon_en_desc", "romaji_asc", "romaji_desc", "collection_order"];
+            string currentBoxSort = Configuration.NormalizeSortKey((data.At("order", "box_sort") ?? data.At("box_sort")).Text(), "collection_order");
+            boxSort = SettingsUi.Combo(SettingsUi.SortChoices(keys), currentBoxSort);
             SettingsUi.AddRow(table, "ボックスの並び順", boxSort);
         }
 
@@ -111,10 +124,11 @@ internal sealed class CategoryEditorDialog : Form
             string[] songKeys = category switch
             {
                 "title" or "difficulty" => ["difficulty_asc", "difficulty_desc"],
-                "status" => ["gojuon_asc", "gojuon_desc", "gojuon_english_asc", "gojuon_english_desc", "romaji_asc", "romaji_desc", "difficulty_asc", "difficulty_desc"],
-                _ => ["gojuon_asc", "gojuon_desc", "gojuon_english_asc", "gojuon_english_desc", "romaji_asc", "romaji_desc", "difficulty_asc", "difficulty_desc", "collection_order"]
+                "status" => ["gojuon_asc", "gojuon_desc", "gojuon_en_asc", "gojuon_en_desc", "romaji_asc", "romaji_desc", "difficulty_asc", "difficulty_desc"],
+                _ => ["gojuon_asc", "gojuon_desc", "gojuon_en_asc", "gojuon_en_desc", "romaji_asc", "romaji_desc", "difficulty_asc", "difficulty_desc", "collection_order"]
             };
-            songSort = SettingsUi.Combo(SettingsUi.SortChoices(songKeys), data.At("song_sort").Text(songKeys[0]));
+            string currentSongSort = Configuration.NormalizeSortKey((data.At("order", "song_sort") ?? data.At("song_sort")).Text(), songKeys[0]);
+            songSort = SettingsUi.Combo(SettingsUi.SortChoices(songKeys), currentSongSort);
             SettingsUi.AddRow(table, "ボックス内の譜面順", songSort);
             styleButton.Click += (_, _) => EditStyle();
             SettingsUi.AddRow(table, "ボックスの見た目", styleButton, "タイトル、説明、色、素材など12項目を設定します。");
@@ -195,8 +209,15 @@ internal sealed class CategoryEditorDialog : Form
     private void Commit()
     {
         data["category_name"] = name.Text.Trim();
-        if (boxSort is not null) data["box_sort"] = SettingsUi.Value(boxSort);
-        if (songSort is not null) data["song_sort"] = SettingsUi.Value(songSort);
+        data.Remove("box_sort");
+        data.Remove("song_sort");
+        if (category != "custom")
+        {
+            var order = new JsonObject();
+            if (boxSort is not null) order["box_sort"] = SettingsUi.Value(boxSort);
+            if (songSort is not null) order["song_sort"] = SettingsUi.Value(songSort);
+            data["order"] = order;
+        }
         var list = new JsonArray(); foreach (JsonObject item in folderItems) list.Add(item.DeepClone());
         data["custom_folders"] = list;
         Result = data;
@@ -223,7 +244,7 @@ internal sealed class BoxStyleDialog : Form
         var table = SettingsUi.Table();
         if (category == "title")
         {
-            AddMode(table, "#TITLE の表示", "title_mode", [new("TitleUnicodeを優先", "unicode_prefer"), new("Title（ローマ字）", "roman")], "unicode_prefer");
+            AddMode(table, "#TITLE の表示", "title_mode", [new("TitleUnicodeを優先", "unicode_prefer"), new("Title（ローマ字）", "romaji")], "unicode_prefer");
         }
         string[] genreModes = category == "title" ? ["source", "title", "custom", "none"] : ["title", "custom", "none"];
         AddMode(table, "#GENRE", "genre_mode", genreModes.Select(x => new Choice(x switch { "source" => "ソース", "title" => "タイトル", "custom" => "カスタム入力", _ => "出力しない" }, x)), "none");
@@ -237,10 +258,11 @@ internal sealed class BoxStyleDialog : Form
             AddExplanation(table);
         }
         AddMode(table, "#BOXCOLOR", "box_color_mode", ColorModes(category), category switch { "title" => "ranked_status", "difficulty" => "difficulty_color", "status" => "status", _ => "custom" });
-        string[] fore = category == "difficulty" ? ["auto", "osu", "custom", "none", "overlay_tint", "box_color"] : ["auto", "custom", "none", "overlay_tint", "box_color"];
-        AddMode(table, "#FORECOLOR", "fore_color_mode", SettingsUi.ModeChoices(fore), "auto");
-        AddMode(table, "#BACKCOLOR", "back_color_mode", SettingsUi.ModeChoices(["auto", "custom", "none", "frameless", "box_color"]), "auto");
-        AddOverlayPath(table);
+        string[] fore = category == "difficulty" ? ["auto", "osu", "custom", "none", "borderless", "box_color"] : ["auto", "custom", "none", "borderless", "box_color"];
+        AddMode(table, "#FORECOLOR", "fore_color_mode", SettingsUi.ModeChoices(fore, isBackColor: false), "auto");
+        AddOverlayPath(table, "前景色用 Overlay画像", "fore_color_overlay_path", "fore_color_mode", "「オーバーレイに馴染む色」を選ぶ場合に必要です。");
+        AddMode(table, "#BACKCOLOR", "back_color_mode", SettingsUi.ModeChoices(["auto", "custom", "none", "borderless", "box_color"], isBackColor: true), "auto");
+        AddOverlayPath(table, "背景色用 Overlay画像", "back_color_overlay_path", "back_color_mode", "「フチなし」を選ぶ場合に必要です。");
         var decoration = new CheckBox { Text = "バー装飾を使う", AutoSize = true, Checked = style.At("use_bar_decoration").Flag() };
         flags["use_bar_decoration"] = decoration; SettingsUi.AddRow(table, "#USEBARDECORATION", decoration);
         foreach ((string key, string label) in Assets)
@@ -275,11 +297,12 @@ internal sealed class BoxStyleDialog : Form
     {
         IEnumerable<string> values = category switch
         {
-            "title" or "status" => ["ranked_status", "custom", "none"],
+            "title" => ["ranked_status", "custom", "none"],
+            "status" => ["status", "custom", "none"],
             "difficulty" => ["difficulty_color", "custom", "none"],
             _ => ["custom", "none"]
         };
-        return values.Select(v => new Choice(v switch { "ranked_status" => "ステータスに合わせる", "difficulty_color" => "難易度カラー", "custom" => "カスタム色", _ => "出力しない" }, v));
+        return values.Select(v => new Choice(v switch { "ranked_status" or "status" => "ステータスに合わせる", "difficulty_color" => "難易度カラー", "custom" => "カスタム色", _ => "出力しない" }, v));
     }
 
     private void AddMode(TableLayoutPanel table, string label, string key, IEnumerable<Choice> options, string fallback, bool asset = false)
@@ -314,17 +337,18 @@ internal sealed class BoxStyleDialog : Form
         SettingsUi.AddRow(table, label, box);
     }
 
-    private void AddOverlayPath(TableLayoutPanel table)
+    private void AddOverlayPath(TableLayoutPanel table, string label, string pathKey, string modeKey, string hint)
     {
-        var path=SettingsUi.Text(style.At("overlay_image_path"));
-        var browse=new Button{Text="画像を選択...",AutoSize=true};
-        browse.Click+=(_,_)=>{using var dialog=new OpenFileDialog{Filter="画像ファイル|*.png;*.jpg;*.jpeg;*.bmp;*.webp|すべてのファイル|*.*"};if(dialog.ShowDialog(this)==DialogResult.OK)path.Text=dialog.FileName;};
-        var flow=new FlowLayoutPanel{AutoSize=true};flow.Controls.AddRange([path,browse]);
-        SettingsUi.AddRow(table,"スキンのOverlay画像",flow,"「フチなし」または「オーバーレイに馴染む色」を選ぶ場合に必要です。");
-        text["overlay_image_path"]=path;
-        void Update()=>flow.Enabled=SettingsUi.Value(modes["back_color_mode"])=="frameless"||SettingsUi.Value(modes["fore_color_mode"])=="overlay_tint";
-        modes["back_color_mode"].SelectedIndexChanged+=(_,_)=>Update();
-        modes["fore_color_mode"].SelectedIndexChanged+=(_,_)=>Update();
+        string initial = style.At(pathKey).Text();
+        if (string.IsNullOrEmpty(initial)) initial = style.At("overlay_image_path").Text();
+        var path = new TextBox { Text = initial, Width = 360 };
+        var browse = new Button { Text = "画像を選択...", AutoSize = true };
+        browse.Click += (_, _) => { using var dialog = new OpenFileDialog { Filter = "画像ファイル|*.png;*.jpg;*.jpeg;*.bmp;*.webp|すべてのファイル|*.*" }; if (dialog.ShowDialog(this) == DialogResult.OK) path.Text = dialog.FileName; };
+        var flow = new FlowLayoutPanel { AutoSize = true }; flow.Controls.AddRange([path, browse]);
+        SettingsUi.AddRow(table, label, flow, hint);
+        text[pathKey] = path;
+        void Update() => flow.Enabled = SettingsUi.Value(modes[modeKey]) == "borderless";
+        modes[modeKey].SelectedIndexChanged += (_, _) => Update();
         Update();
     }
 
@@ -352,6 +376,7 @@ internal sealed class BoxStyleDialog : Form
             e["star_rating_max_chars"] = (int)explanationChars!.Value;
             style["explanation"] = e;
         }
+        style.Remove("overlay_image_path");
         Result = style;
     }
 
@@ -370,7 +395,7 @@ internal sealed class CustomFolderDialog : Form
 {
     private readonly string category;
     private readonly JsonObject data;
-    private readonly TextBox title, min, max, query, genre, explanation, overlayPath;
+    private readonly TextBox title, min, max, query, genre, explanation, foreOverlayPath, backOverlayPath;
     private readonly ComboBox songSort, boxColor, fore, back;
     private readonly TextBox color;
     private readonly CheckBox decoration;
@@ -388,8 +413,8 @@ internal sealed class CustomFolderDialog : Form
         min=SettingsUi.Text(data.At("min_star")); min.Text=data.At("min_star").Text(); SettingsUi.AddRow(table,"最低難易度",min,"空欄の場合は下限なしです。");
         max=SettingsUi.Text(data.At("max_star")); max.Text=data.At("max_star").Text(); SettingsUi.AddRow(table,"最高難易度",max,"空欄の場合は上限なしです。");
         query=new TextBox{Text=data.At("search_query").Text(),Width=440}; SettingsUi.AddRow(table,"検索クエリ",query,"語句はAND、大文字 OR はOR条件です。語句をダブルクォートで囲むとフレーズ検索になります。");
-        string[] sortKeys=["gojuon_asc","gojuon_desc","gojuon_english_asc","gojuon_english_desc","romaji_asc","romaji_desc","difficulty_asc","difficulty_desc"];
-        songSort=SettingsUi.Combo(SettingsUi.SortChoices(sortKeys),data.At("song_sort").Text(sortKeys[0])); SettingsUi.AddRow(table,"譜面の並び順",songSort);
+        string[] sortKeys=["gojuon_asc","gojuon_desc","gojuon_en_asc","gojuon_en_desc","romaji_asc","romaji_desc","difficulty_asc","difficulty_desc"];
+        songSort=SettingsUi.Combo(SettingsUi.SortChoices(sortKeys),Configuration.NormalizeSortKey(data.At("song_sort").Text(),sortKeys[0])); SettingsUi.AddRow(table,"譜面の並び順",songSort);
         genre=SettingsUi.Text(data.At("genre")); SettingsUi.AddRow(table,"#GENRE",genre);
         explanation=SettingsUi.Text(data.At("explanation")); SettingsUi.AddRow(table,"#EXPLANATION",explanation);
         var colorChoices=new List<Choice>{new("最低・最高難易度の平均カラー","average_difficulty"),new("カスタム色","custom"),new("出力しない","none")};
@@ -397,21 +422,26 @@ internal sealed class CustomFolderDialog : Form
         color=SettingsUi.Text(data.At("box_color_custom"),"#ff87c6"); SettingsUi.AddRow(table,"カスタム色",color);
         boxColor.SelectedIndexChanged+=(_,_)=>color.Enabled=SettingsUi.Value(boxColor)=="custom"; color.Enabled=SettingsUi.Value(boxColor)=="custom";
         bool initialAverage=SettingsUi.Value(boxColor)=="average_difficulty";
-        var foreModes=new List<Choice>(SettingsUi.ModeChoices(["auto","custom","none"]));
+        var foreModes=new List<Choice>(SettingsUi.ModeChoices(["auto","custom","none"], isBackColor: false));
         if(initialAverage) foreModes.Add(new Choice("osu!の難易度カラー","osu"));
-        foreModes.AddRange([new Choice("オーバーレイに馴染む色","overlay_tint"),new Choice("#BOXCOLORと同じ色","box_color")]);
-        var foreChoices=foreModes;
-        fore=SettingsUi.Combo(foreChoices, data.At("fore_color_mode").Text("auto")); SettingsUi.AddRow(table,"#FORECOLOR",fore);
+        foreModes.AddRange([new Choice("オーバーレイに馴染む色","borderless"),new Choice("#BOXCOLORと同じ色","box_color")]);
+        fore=SettingsUi.Combo(foreModes, Configuration.NormalizeColorMode(data.At("fore_color_mode").Text("auto"))); SettingsUi.AddRow(table,"#FORECOLOR",fore);
         var foreCustom=SettingsUi.Text(data.At("fore_color_custom"),"#FFFFFF"); assets["fore_color_custom"]=(new ComboBox(),foreCustom); SettingsUi.AddRow(table,"カスタム前景色",foreCustom);
         fore.SelectedIndexChanged+=(_,_)=>foreCustom.Enabled=SettingsUi.Value(fore)=="custom"; foreCustom.Enabled=SettingsUi.Value(fore)=="custom";
-        back=SettingsUi.Combo(SettingsUi.ModeChoices(["auto","custom","none","frameless","box_color"]),data.At("back_color_mode").Text("auto")); SettingsUi.AddRow(table,"#BACKCOLOR",back);
+        string legacyOv = data.At("overlay_image_path").Text();
+        foreOverlayPath = new TextBox { Text = string.IsNullOrEmpty(data.At("fore_color_overlay_path").Text()) ? legacyOv : data.At("fore_color_overlay_path").Text(), Width = 360 };
+        var foreOvBrowse=new Button{Text="画像を選択...",AutoSize=true};foreOvBrowse.Click+=(_,_)=>{using var dialog=new OpenFileDialog{Filter="画像ファイル|*.png;*.jpg;*.jpeg;*.bmp;*.webp|すべてのファイル|*.*"};if(dialog.ShowDialog(this)==DialogResult.OK)foreOverlayPath.Text=dialog.FileName;};
+        var foreOvFlow=new FlowLayoutPanel{AutoSize=true};foreOvFlow.Controls.AddRange([foreOverlayPath,foreOvBrowse]);SettingsUi.AddRow(table,"前景色用 Overlay画像",foreOvFlow,"「オーバーレイに馴染む色」を選ぶ場合に必要です。");
+        void UpdateForeOverlay()=>foreOvFlow.Enabled=SettingsUi.Value(fore)=="borderless";
+        fore.SelectedIndexChanged+=(_,_)=>UpdateForeOverlay();UpdateForeOverlay();
+        back=SettingsUi.Combo(SettingsUi.ModeChoices(["auto","custom","none","borderless","box_color"], isBackColor: true),Configuration.NormalizeColorMode(data.At("back_color_mode").Text("auto"))); SettingsUi.AddRow(table,"#BACKCOLOR",back);
         var backCustom=SettingsUi.Text(data.At("back_color_custom"),"#000000"); assets["back_color_custom"]=(new ComboBox(),backCustom); SettingsUi.AddRow(table,"カスタム背景色",backCustom);
         back.SelectedIndexChanged+=(_,_)=>backCustom.Enabled=SettingsUi.Value(back)=="custom"; backCustom.Enabled=SettingsUi.Value(back)=="custom";
-        overlayPath=SettingsUi.Text(data.At("overlay_image_path"));
-        var overlayBrowse=new Button{Text="画像を選択...",AutoSize=true};overlayBrowse.Click+=(_,_)=>{using var dialog=new OpenFileDialog{Filter="画像ファイル|*.png;*.jpg;*.jpeg;*.bmp;*.webp|すべてのファイル|*.*"};if(dialog.ShowDialog(this)==DialogResult.OK)overlayPath.Text=dialog.FileName;};
-        var overlayFlow=new FlowLayoutPanel{AutoSize=true};overlayFlow.Controls.AddRange([overlayPath,overlayBrowse]);SettingsUi.AddRow(table,"スキンのOverlay画像",overlayFlow,"フチなし・オーバーレイ色を選ぶ場合に必要です。");
-        void UpdateOverlay()=>overlayFlow.Enabled=SettingsUi.Value(back)=="frameless"||SettingsUi.Value(fore)=="overlay_tint";
-        back.SelectedIndexChanged+=(_,_)=>UpdateOverlay();fore.SelectedIndexChanged+=(_,_)=>UpdateOverlay();UpdateOverlay();
+        backOverlayPath = new TextBox { Text = string.IsNullOrEmpty(data.At("back_color_overlay_path").Text()) ? legacyOv : data.At("back_color_overlay_path").Text(), Width = 360 };
+        var backOvBrowse=new Button{Text="画像を選択...",AutoSize=true};backOvBrowse.Click+=(_,_)=>{using var dialog=new OpenFileDialog{Filter="画像ファイル|*.png;*.jpg;*.jpeg;*.bmp;*.webp|すべてのファイル|*.*"};if(dialog.ShowDialog(this)==DialogResult.OK)backOverlayPath.Text=dialog.FileName;};
+        var backOvFlow=new FlowLayoutPanel{AutoSize=true};backOvFlow.Controls.AddRange([backOverlayPath,backOvBrowse]);SettingsUi.AddRow(table,"背景色用 Overlay画像",backOvFlow,"「フチなし」を選ぶ場合に必要です。");
+        void UpdateBackOverlay()=>backOvFlow.Enabled=SettingsUi.Value(back)=="borderless";
+        back.SelectedIndexChanged+=(_,_)=>UpdateBackOverlay();UpdateBackOverlay();
         decoration=new CheckBox{Text="バー装飾を使う",AutoSize=true,Checked=data.At("use_bar_decoration").Flag()}; SettingsUi.AddRow(table,"#USEBARDECORATION",decoration);
         foreach ((string key,string label) in new[]{("box_focus_sound","#BOXFOCUSSOUND"),("bg_image","#BGIMAGE"),("bar_image","#BARIMAGE"),("box_pop_image","#BOXPOPIMAGE"),("diff_bg_image","#DIFFBGIMAGE")}) AddAsset(table,key,label);
         boxColor.SelectedIndexChanged+=(_,_)=>{UpdateColorInput();UpdateOsuForeground();}; min.TextChanged+=(_,_)=>UpdateAverageOption(); max.TextChanged+=(_,_)=>UpdateAverageOption();
@@ -426,7 +456,8 @@ internal sealed class CustomFolderDialog : Form
     {
         ["title"]="新しいフォルダー", ["min_star"]=null,["max_star"]=null,["search_query"]="",["song_sort"]="difficulty_asc",
         ["genre"]="",["explanation"]="",["box_color_mode"]="custom",["box_color_custom"]="#ff87c6",
-        ["fore_color_mode"]="auto",["fore_color_custom"]="#FFFFFF",["back_color_mode"]="auto",["back_color_custom"]="#000000",["overlay_image_path"]="",
+        ["fore_color_mode"]="auto",["fore_color_custom"]="#FFFFFF",["fore_color_overlay_path"]="",
+        ["back_color_mode"]="auto",["back_color_custom"]="#000000",["back_color_overlay_path"]="",
         ["use_bar_decoration"]=false,
         ["box_focus_sound"]=new JsonObject{["mode"]="none",["path"]=""},["bg_image"]=new JsonObject{["mode"]="none",["path"]=""},
         ["bar_image"]=new JsonObject{["mode"]="none",["path"]=""},["box_pop_image"]=new JsonObject{["mode"]="none",["path"]=""},["diff_bg_image"]=new JsonObject{["mode"]="none",["path"]=""}
@@ -482,7 +513,10 @@ internal sealed class CustomFolderDialog : Form
         data["title"]=title.Text.Trim();data["min_star"]=lower.HasValue?JsonValue.Create(lower.Value):null;data["max_star"]=upper.HasValue?JsonValue.Create(upper.Value):null;
         data["search_query"]=query.Text;data["song_sort"]=SettingsUi.Value(songSort);data["genre"]=genre.Text;data["explanation"]=explanation.Text;
         data["box_color_mode"]=SettingsUi.Value(boxColor);data["box_color_custom"]=color.Text;data["fore_color_mode"]=SettingsUi.Value(fore);data["back_color_mode"]=SettingsUi.Value(back);
-        data["fore_color_custom"]=assets["fore_color_custom"].path.Text;data["back_color_custom"]=assets["back_color_custom"].path.Text;data["overlay_image_path"]=overlayPath.Text;data["use_bar_decoration"]=decoration.Checked;
+        data["fore_color_custom"]=assets["fore_color_custom"].path.Text;data["fore_color_overlay_path"]=foreOverlayPath.Text.Trim();
+        data["back_color_custom"]=assets["back_color_custom"].path.Text;data["back_color_overlay_path"]=backOverlayPath.Text.Trim();
+        data.Remove("overlay_image_path");
+        data["use_bar_decoration"]=decoration.Checked;
         foreach((string key,(ComboBox mode,TextBox path) item) in assets.Where(x=>!x.Key.EndsWith("_custom",StringComparison.Ordinal))) data[key]=new JsonObject{["mode"]=SettingsUi.Value(item.mode),["path"]=item.path.Text};
         Result=data;
     }

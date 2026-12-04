@@ -32,7 +32,7 @@ internal sealed class BoxStyleEditor : UserControl
         // #TITLE (タイトル順のみ)
         if (isTitle)
         {
-            _titleMode = Ui.Combo(Choices.Of(("unicode_prefer", "TitleUnicode優先"), ("title", "Title (ローマ字)")));
+            _titleMode = Ui.Combo(Choices.Of(("unicode_prefer", "TitleUnicode優先"), ("romaji", "Title (ローマ字)")));
             col.Controls.Add(Ui.Row("#TITLE", _titleMode));
         }
 
@@ -84,12 +84,12 @@ internal sealed class BoxStyleEditor : UserControl
         col.Controls.Add(_box.Row);
 
         var foreChoices = kind == CategoryKind.Difficulty
-            ? Choices.Of(("auto", "自動"), ("osu", "osu!"), ("custom", "カスタム"), ("none", "なし"))
-            : Choices.Of(("auto", "自動"), ("custom", "カスタム"), ("none", "なし"));
-        _fore = new ColorRow("#FORECOLOR", foreChoices, "#FFFFFF");
+            ? Choices.Of(("auto", "自動"), ("osu", "osu!"), ("custom", "カスタム"), ("box_color", "#BOXCOLORと同じ色"), ("borderless", "背景同化 (画像合成)"), ("none", "なし"))
+            : Choices.Of(("auto", "自動"), ("custom", "カスタム"), ("box_color", "#BOXCOLORと同じ色"), ("borderless", "背景同化 (画像合成)"), ("none", "なし"));
+        _fore = new ColorRow("#FORECOLOR", foreChoices, "#FFFFFF", allowOverlay: true);
         col.Controls.Add(_fore.Row);
 
-        _back = new ColorRow("#BACKCOLOR", Choices.Of(("auto", "自動"), ("custom", "カスタム"), ("none", "なし")), "#000000");
+        _back = new ColorRow("#BACKCOLOR", Choices.Of(("auto", "自動"), ("custom", "カスタム"), ("box_color", "#BOXCOLORと同じ色"), ("borderless", "フチなし (画像合成)"), ("none", "なし")), "#000000", allowOverlay: true);
         col.Controls.Add(_back.Row);
 
         _bar = new CheckBox { Text = "有効 (true)", AutoSize = true, Margin = new Padding(3) };
@@ -115,14 +115,14 @@ internal sealed class BoxStyleEditor : UserControl
 
     public void Load(BoxStyleConfig s)
     {
-        if (_titleMode != null) Ui.Select(_titleMode, s.TitleMode);
+        if (_titleMode != null) Ui.Select(_titleMode, s.TitleMode ?? "unicode_prefer");
         Ui.Select(_genreMode, s.GenreMode);
         _genreCustom.Text = s.GenreCustom;
-        if (_genreFallback != null) _genreFallback.Checked = s.GenreSourceFallbackToTitle;
+        if (_genreFallback != null) _genreFallback.Checked = s.GenreSourceFallbackToTitle ?? false;
 
         if (_expArtist != null)
         {
-            var e = s.Explanation;
+            var e = s.Explanation ?? new ExplanationConfig();
             _expArtist.Checked = e.ShowArtist;
             _expArtistUnicode!.Checked = e.ArtistUnicodePrefer;
             _expCreator!.Checked = e.ShowCreator;
@@ -133,8 +133,8 @@ internal sealed class BoxStyleEditor : UserControl
         }
 
         _box.Load(s.BoxColorMode, s.BoxColorCustom);
-        _fore.Load(s.ForeColorMode, s.ForeColorCustom);
-        _back.Load(s.BackColorMode, s.BackColorCustom);
+        _fore.Load(s.ForeColorMode, s.ForeColorCustom, s.ForeColorOverlayPath);
+        _back.Load(s.BackColorMode, s.BackColorCustom, s.BackColorOverlayPath);
         _bar.Checked = s.UseBarDecoration;
         _sound.Load(s.BoxFocusSound);
         _bg.Load(s.BgImage);
@@ -146,12 +146,13 @@ internal sealed class BoxStyleEditor : UserControl
 
     public void Save(BoxStyleConfig s)
     {
-        if (_titleMode != null) s.TitleMode = Ui.Value(_titleMode);
+        bool isTitle = _kind == CategoryKind.Title;
+        s.TitleMode = isTitle && _titleMode != null ? Ui.Value(_titleMode) : null;
         s.GenreMode = Ui.Value(_genreMode);
         s.GenreCustom = _genreCustom.Text.Trim();
-        if (_genreFallback != null) s.GenreSourceFallbackToTitle = _genreFallback.Checked;
+        s.GenreSourceFallbackToTitle = isTitle && _genreFallback != null ? _genreFallback.Checked : null;
 
-        if (_expArtist != null)
+        if (isTitle && _expArtist != null)
         {
             s.Explanation = new ExplanationConfig
             {
@@ -164,10 +165,14 @@ internal sealed class BoxStyleEditor : UserControl
                 StarRatingMaxChars = (int)_expMax!.Value,
             };
         }
+        else
+        {
+            s.Explanation = null;
+        }
 
-        (s.BoxColorMode, s.BoxColorCustom) = _box.Save();
-        (s.ForeColorMode, s.ForeColorCustom) = _fore.Save();
-        (s.BackColorMode, s.BackColorCustom) = _back.Save();
+        (s.BoxColorMode, s.BoxColorCustom, _) = _box.Save();
+        (s.ForeColorMode, s.ForeColorCustom, s.ForeColorOverlayPath) = _fore.Save();
+        (s.BackColorMode, s.BackColorCustom, s.BackColorOverlayPath) = _back.Save();
         s.UseBarDecoration = _bar.Checked;
         s.BoxFocusSound = _sound.Save();
         s.BgImage = _bg.Save();

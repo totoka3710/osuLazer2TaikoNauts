@@ -15,6 +15,14 @@ public static class SortEngine
     /// <summary>五十音順: 記号 → 英数字 → あ〜ん → その他(漢字など)。カタカナはひらがな扱い、濁点・小書きは無視して比較。</summary>
     public static int[] GojuonKey(string? s) => BuildKey(s, true);
 
+    /// <summary>英語も五十音順: 英語・ローマ字部分を発音ベースのひらがな読みに変換した上で五十音比較。</summary>
+    public static int[] GojuonEnKey(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return Array.Empty<int>();
+        string converted = EnglishToKanaConverter.ConvertLatinSegmentsToHiragana(s.Normalize(NormalizationForm.FormKC));
+        return BuildKey(converted, true);
+    }
+
     /// <summary>ローマ字順: 記号 → 数字 → A-Z → その他。</summary>
     public static int[] RomajiKey(string? s) => BuildKey(s, false);
 
@@ -92,6 +100,7 @@ public static class SortEngine
         Comparison<BeatmapRecord> primary = kind switch
         {
             "gojuon" => (a, b) => CompareKeys(GojuonKey(a.SortTitleUnicode), GojuonKey(b.SortTitleUnicode)),
+            "gojuon_en" or "gojuon_english" => (a, b) => CompareKeys(GojuonEnKey(a.SortTitleUnicode), GojuonEnKey(b.SortTitleUnicode)),
             "romaji" => (a, b) => CompareKeys(RomajiKey(a.SortTitleRomaji), RomajiKey(b.SortTitleRomaji)),
             _ => (a, b) => a.StarRating.CompareTo(b.StarRating),
         };
@@ -138,12 +147,15 @@ public static class SortEngine
         return items.OrderBy(x => rep(x), Comparer<BeatmapRecord>.Create(cmp)).ToList();
     }
 
-    /// <summary>文字列(コレクション名など)を五十音/ローマ字で並べる。</summary>
+    /// <summary>文字列(コレクション名など)を五十音/英語も五十音/ローマ字で並べる。</summary>
     public static List<T> SortByName<T>(IEnumerable<T> items, Func<T, string> name, string key)
     {
         bool desc = key.EndsWith("_desc", StringComparison.OrdinalIgnoreCase);
-        bool romaji = key.StartsWith("romaji", StringComparison.OrdinalIgnoreCase);
-        Func<string, int[]> keyFn = romaji ? RomajiKey : GojuonKey;
+        Func<string?, int[]> keyFn = key.StartsWith("romaji", StringComparison.OrdinalIgnoreCase)
+            ? RomajiKey
+            : key.StartsWith("gojuon_en", StringComparison.OrdinalIgnoreCase)
+                ? GojuonEnKey
+                : GojuonKey;
         var cmp = Comparer<T>.Create((a, b) =>
         {
             int c = CompareKeys(keyFn(name(a)), keyFn(name(b)));

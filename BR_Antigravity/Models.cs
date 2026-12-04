@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace BeatmapRespacer;
 
 // ============================================================================
-// 設定ファイル (config.json) データモデル
+// 設定ファイル (BR_config.json) データモデル
 // ============================================================================
 
 public class AppConfig
@@ -107,63 +107,87 @@ public class TitleExplanationConfig
 
 public class BoxStyleBaseConfig
 {
+    [JsonPropertyOrder(10)]
     [JsonPropertyName("genre_mode")]
     public string GenreMode { get; set; } = "none";
 
+    [JsonPropertyOrder(11)]
     [JsonPropertyName("genre_custom")]
     public string GenreCustom { get; set; } = "";
 
+    [JsonPropertyOrder(20)]
     [JsonPropertyName("box_color_mode")]
     public string BoxColorMode { get; set; } = "custom";
 
+    [JsonPropertyOrder(21)]
     [JsonPropertyName("box_color_custom")]
     public string BoxColorCustom { get; set; } = "#ff87c6";
 
+    [JsonPropertyOrder(22)]
     [JsonPropertyName("fore_color_mode")]
     public string ForeColorMode { get; set; } = "auto";
 
+    [JsonPropertyOrder(23)]
     [JsonPropertyName("fore_color_custom")]
     public string ForeColorCustom { get; set; } = "#FFFFFF";
 
+    [JsonPropertyOrder(24)]
     [JsonPropertyName("fore_color_overlay_path")]
     public string ForeColorOverlayPath { get; set; } = "";
 
+    [JsonPropertyOrder(25)]
     [JsonPropertyName("back_color_mode")]
     public string BackColorMode { get; set; } = "auto";
 
+    [JsonPropertyOrder(26)]
     [JsonPropertyName("back_color_custom")]
     public string BackColorCustom { get; set; } = "#000000";
 
+    [JsonPropertyOrder(27)]
     [JsonPropertyName("back_color_overlay_path")]
     public string BackColorOverlayPath { get; set; } = "";
 
+    /// <summary>旧 Codex 形式の overlay_image_path 読み込み互換用（正規化後に破棄）</summary>
+    [JsonPropertyName("overlay_image_path")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegacyOverlayImagePath { get; set; }
+
+    [JsonPropertyOrder(28)]
     [JsonPropertyName("use_bar_decoration")]
     public bool UseBarDecoration { get; set; } = false;
 
+    [JsonPropertyOrder(30)]
     [JsonPropertyName("box_focus_sound")]
     public AssetRefConfig BoxFocusSound { get; set; } = new();
 
+    [JsonPropertyOrder(31)]
     [JsonPropertyName("bg_image")]
     public AssetRefConfig BgImage { get; set; } = new();
 
+    [JsonPropertyOrder(32)]
     [JsonPropertyName("bar_image")]
     public AssetRefConfig BarImage { get; set; } = new();
 
+    [JsonPropertyOrder(33)]
     [JsonPropertyName("box_pop_image")]
     public AssetRefConfig BoxPopImage { get; set; } = new();
 
+    [JsonPropertyOrder(34)]
     [JsonPropertyName("diff_bg_image")]
     public AssetRefConfig DiffBgImage { get; set; } = new();
 }
 
 public class TitleBoxStyleConfig : BoxStyleBaseConfig
 {
+    [JsonPropertyOrder(1)]
     [JsonPropertyName("title_mode")]
     public string TitleMode { get; set; } = "unicode_prefer";
 
+    [JsonPropertyOrder(12)]
     [JsonPropertyName("genre_source_fallback_to_title")]
     public bool GenreSourceFallbackToTitle { get; set; } = false;
 
+    [JsonPropertyOrder(13)]
     [JsonPropertyName("explanation")]
     public TitleExplanationConfig Explanation { get; set; } = new();
 
@@ -341,6 +365,11 @@ public class CustomFolderConfig
 
     [JsonPropertyName("back_color_overlay_path")]
     public string BackColorOverlayPath { get; set; } = "";
+
+    /// <summary>旧 Codex 形式の overlay_image_path 読み込み互換用（正規化後に破棄）</summary>
+    [JsonPropertyName("overlay_image_path")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegacyOverlayImagePath { get; set; }
 
     [JsonPropertyName("use_bar_decoration")]
     public bool UseBarDecoration { get; set; } = false;

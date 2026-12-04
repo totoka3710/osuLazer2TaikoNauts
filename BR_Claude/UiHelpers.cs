@@ -33,6 +33,8 @@ internal static class Choices
 
     public static readonly Choice[] Gojuon =
         Of(("gojuon_asc", "五十音 昇順"), ("gojuon_desc", "五十音 降順"));
+    public static readonly Choice[] GojuonEn =
+        Of(("gojuon_en_asc", "英語も五十音 昇順"), ("gojuon_en_desc", "英語も五十音 降順"));
     public static readonly Choice[] Romaji =
         Of(("romaji_asc", "ローマ字 昇順"), ("romaji_desc", "ローマ字 降順"));
     public static readonly Choice[] Difficulty =
@@ -187,31 +189,59 @@ internal sealed class AssetRow
     };
 }
 
-/// <summary>#BOXCOLOR / #FORECOLOR / #BACKCOLOR の1行(モード + カスタム色)</summary>
+/// <summary>#BOXCOLOR / #FORECOLOR / #BACKCOLOR の1行(モード + カスタム色 + オーバーレイ画像パス)</summary>
 internal sealed class ColorRow
 {
     public FlowLayoutPanel Row { get; }
     public ComboBox Mode { get; }
     private readonly TextBox _custom;
+    private readonly TextBox? _overlay;
+    private readonly Button? _overlayBrowse;
 
-    public ColorRow(string label, IEnumerable<Choice> choices, string customDefault)
+    public ColorRow(string label, IEnumerable<Choice> choices, string customDefault, bool allowOverlay = false)
     {
         Mode = Ui.Combo(choices, 200);
         _custom = Ui.Text(100);
         _custom.Text = customDefault;
-        Row = Ui.Row(label, Mode, _custom);
+
+        if (allowOverlay)
+        {
+            _overlay = Ui.Text(220);
+            _overlay.PlaceholderText = "スキンのオーバーレイ画像パス";
+            _overlayBrowse = new Button { Text = "参照...", AutoSize = true, Margin = new Padding(3) };
+            _overlayBrowse.Click += (_, _) =>
+            {
+                var p = Ui.PickFile(_overlay.Text, "画像ファイル|*.png;*.jpg;*.jpeg;*.bmp;*.webp|すべてのファイル|*.*");
+                if (p != null) _overlay.Text = p;
+            };
+            Row = Ui.Row(label, Mode, _custom, _overlay, _overlayBrowse);
+        }
+        else
+        {
+            Row = Ui.Row(label, Mode, _custom);
+        }
+
         Mode.SelectedIndexChanged += (_, _) => UpdateVisibility();
         UpdateVisibility();
     }
 
-    private void UpdateVisibility() => _custom.Visible = Ui.Value(Mode) == "custom";
+    private void UpdateVisibility()
+    {
+        var mode = Ui.Value(Mode);
+        _custom.Visible = mode == "custom";
+        bool showOverlay = mode == "borderless";
+        if (_overlay != null) _overlay.Visible = showOverlay;
+        if (_overlayBrowse != null) _overlayBrowse.Visible = showOverlay;
+    }
 
-    public void Load(string mode, string custom)
+    public void Load(string mode, string custom, string overlayPath = "")
     {
         Ui.Select(Mode, mode);
         _custom.Text = custom;
+        if (_overlay != null) _overlay.Text = overlayPath ?? "";
         UpdateVisibility();
     }
 
-    public (string Mode, string Custom) Save() => (Ui.Value(Mode), _custom.Text.Trim());
+    public (string Mode, string Custom, string OverlayPath) Save() =>
+        (Ui.Value(Mode), _custom.Text.Trim(), _overlay?.Text.Trim() ?? "");
 }

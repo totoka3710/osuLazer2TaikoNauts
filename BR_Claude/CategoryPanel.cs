@@ -50,9 +50,9 @@ internal sealed class CategoryPanel : Panel
         {
             var boxSortChoices = kind switch
             {
-                CategoryKind.Title => Choices.Concat(Choices.Gojuon, Choices.Romaji),
+                CategoryKind.Title => Choices.Concat(Choices.Gojuon, Choices.GojuonEn, Choices.Romaji),
                 CategoryKind.Difficulty => Choices.Difficulty,
-                CategoryKind.Collection => Choices.Concat(Choices.Gojuon, Choices.Romaji, Choices.CollectionOrder),
+                CategoryKind.Collection => Choices.Concat(Choices.Gojuon, Choices.GojuonEn, Choices.Romaji, Choices.CollectionOrder),
                 _ => Array.Empty<Choice>(),
             };
             if (kind == CategoryKind.Status)
@@ -74,8 +74,8 @@ internal sealed class CategoryPanel : Panel
             {
                 CategoryKind.Title => Choices.Difficulty,
                 CategoryKind.Difficulty => Choices.Difficulty,
-                CategoryKind.Status => Choices.Concat(Choices.Gojuon, Choices.Romaji, Choices.Difficulty),
-                _ => Choices.Concat(Choices.Gojuon, Choices.Romaji, Choices.Difficulty, Choices.CollectionOrder),
+                CategoryKind.Status => Choices.Concat(Choices.Gojuon, Choices.GojuonEn, Choices.Romaji, Choices.Difficulty),
+                _ => Choices.Concat(Choices.Gojuon, Choices.GojuonEn, Choices.Romaji, Choices.Difficulty, Choices.CollectionOrder),
             };
             _songSort = Ui.Combo(songSortChoices);
             _body.Controls.Add(Ui.Row("box 内の並び順", _songSort));
@@ -195,6 +195,7 @@ internal sealed class CategoryPanel : Panel
         c.Enabled = _enabled.Checked;
         c.CategoryName = _categoryName.Text.Trim();
         if (_boxSort != null) c.Order.BoxSort = Ui.Value(_boxSort);
+        else c.Order.BoxSort = null;
         if (_songSort != null) c.Order.SongSort = Ui.Value(_songSort);
         _style?.Save(c.BoxStyle);
         c.CustomFolders = _folders.Select(Clone).ToList();

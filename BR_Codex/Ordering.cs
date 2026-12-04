@@ -13,7 +13,7 @@ internal static class Ordering
             return descending ? source.OrderByDescending(number).ThenBy(text, StringComparer.OrdinalIgnoreCase) : source.OrderBy(number).ThenBy(text, StringComparer.OrdinalIgnoreCase);
         if (sort.StartsWith("romaji", StringComparison.OrdinalIgnoreCase))
             return descending ? source.OrderByDescending(text, StringComparer.OrdinalIgnoreCase) : source.OrderBy(text, StringComparer.OrdinalIgnoreCase);
-        if (sort.StartsWith("gojuon_english", StringComparison.OrdinalIgnoreCase))
+        if (sort.StartsWith("gojuon_en", StringComparison.OrdinalIgnoreCase))
         {
             Func<T, string> reading = item => KanaOrder.EnglishReading(text(item));
             var comparer = Comparer<string>.Create((a, b) => Japanese.Compare(a, b, CompareOptions.IgnoreCase | CompareOptions.IgnoreKanaType));

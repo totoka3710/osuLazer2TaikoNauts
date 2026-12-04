@@ -72,12 +72,12 @@ internal static class Program
             try
             {
                 ConfigManager.Save(ConfigManager.CreateTemplate(), configPath);
-                Console.Error.WriteLine($"エラー: config.json が見つかりませんでした。未設定のテンプレートを出力しました: {configPath}");
+                Console.Error.WriteLine($"エラー: BR_config.json が見つかりませんでした。未設定のテンプレートを出力しました: {configPath}");
                 Console.Error.WriteLine("osu_taiko_path などを設定してから再実行してください。");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"エラー: config.json がなく、テンプレートの出力にも失敗しました: {ex.Message}");
+                Console.Error.WriteLine($"エラー: BR_config.json がなく、テンプレートの出力にも失敗しました: {ex.Message}");
             }
             return ExitCodes.Error;
         }
@@ -89,7 +89,7 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine("エラー: config.json を読み込めませんでした: " + ex.Message);
+            Console.Error.WriteLine("エラー: BR_config.json を読み込めませんでした: " + ex.Message);
             return ExitCodes.Error;
         }
 
@@ -124,11 +124,11 @@ internal static class Program
     {
         Console.WriteLine("BeatmapRespacer");
         Console.WriteLine("  引数なし(ダブルクリック) : GUI を表示");
-        Console.WriteLine("  引数なし(ターミナル)     : exe と同じフォルダーの config.json を読んで CLI 実行");
+        Console.WriteLine("  引数なし(ターミナル)     : exe と同じフォルダーの BR_config.json を読んで CLI 実行");
         Console.WriteLine("オプション:");
         Console.WriteLine("  --gui                      常に GUI を表示");
         Console.WriteLine("  --cli                      常に CLI として実行");
-        Console.WriteLine("  --config <path>            config.json のパスを指定");
+        Console.WriteLine("  --config <path>            BR_config.json のパスを指定");
         Console.WriteLine("  --delete-invalid-category  無効カテゴリーの削除を確認なしで実行");
         Console.WriteLine("終了コード: 0=成功 / 1=エラー / 2=キャンセル");
     }

@@ -14,7 +14,7 @@ public sealed class ConfigException(string message) : Exception(message);
 
 public static class ConfigManager
 {
-    const string FileName = "config.json";
+    const string FileName = "BL_config.json";
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>単一ファイル配布でも exe と同じ場所に置く（AppContext.BaseDirectory は展開先になり得るため使わない）。</summary>

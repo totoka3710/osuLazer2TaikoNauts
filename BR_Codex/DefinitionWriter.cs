@@ -50,7 +50,7 @@ internal sealed class DefinitionWriter
             string boxPath = Path.Combine(root, box.Directory);
             Directory.CreateDirectory(boxPath);
             WriteBox(Path.Combine(boxPath, "box.def"), box, key, config, stats);
-            var sorted = OrderSongs(box.Songs, box.SongSortOverride ?? settings.At("song_sort").Text(key == "title" || key == "difficulty" ? "difficulty_asc" : "gojuon_asc"));
+            var sorted = OrderSongs(box.Songs, box.SongSortOverride ?? (settings.At("order", "song_sort") ?? settings.At("song_sort")).Text(key == "title" || key == "difficulty" ? "difficulty_asc" : "gojuon_asc"));
             string order = string.Join("\n", sorted.Select(song => "[SongInfo]\nPATH:" + Relative(boxPath, song.OsuPath))) + (sorted.Count == 0 ? "" : "\n");
             Save(Path.Combine(boxPath, "order.def"), order, stats);
             stats.Boxes++;
@@ -62,7 +62,7 @@ internal sealed class DefinitionWriter
     {
         var boxes = new List<Box>();
         JsonNode? style = cfg.At("box_style");
-        string boxSort = cfg.At("box_sort").Text("gojuon_asc");
+        string boxSort = (cfg.At("order", "box_sort") ?? cfg.At("box_sort")).Text("gojuon_asc");
         if (key == "title")
         {
             var sets = Ordering.By(library.Sets, boxSort, s => boxSort.StartsWith("romaji") ? s.Title : (string.IsNullOrWhiteSpace(s.UnicodeTitle) ? s.Title : s.UnicodeTitle));
@@ -125,7 +125,7 @@ internal sealed class DefinitionWriter
         JsonNode? s = box.Style;
         JsonNode? custom = box.FolderConfig;
         string title = box.Name;
-        if (category == "title" && s.At("title_mode").Text("unicode_prefer") == "roman")
+        if (category == "title" && s.At("title_mode").Text("unicode_prefer").ToLowerInvariant() is "romaji" or "roman" or "title")
             title = box.Songs.FirstOrDefault()?.Title ?? title;
 
         string? genre = custom?.At("genre").Text() ?? s.At("genre_custom").Text();
@@ -152,16 +152,16 @@ internal sealed class DefinitionWriter
         Add(lines, "GENRE", genre);
         Add(lines, "EXPLANATION", explanation);
         Add(lines, "BOXCOLOR", color);
-        string foreMode = custom?.At("fore_color_mode").Text() ?? s.At("fore_color_mode").Text("auto");
-        string backMode = custom?.At("back_color_mode").Text() ?? s.At("back_color_mode").Text("auto");
-        string overlayPath = custom?.At("overlay_image_path").Text() ?? s.At("overlay_image_path").Text();
-        string overlayColor = foreMode == "overlay_tint" || backMode == "frameless" ? CompositeOverlay(color, overlayPath) : "";
+        string foreMode = Configuration.NormalizeColorMode(custom?.At("fore_color_mode").Text() ?? s.At("fore_color_mode").Text("auto"));
+        string backMode = Configuration.NormalizeColorMode(custom?.At("back_color_mode").Text() ?? s.At("back_color_mode").Text("auto"));
+        string foreOverlayPath = ResolveOverlayPath(custom ?? s, "fore_color_overlay_path");
+        string backOverlayPath = ResolveOverlayPath(custom ?? s, "back_color_overlay_path");
         string fore = foreMode switch
         {
             "osu" => DifficultyForeColor(box.BandStar ?? box.Songs.FirstOrDefault()?.Stars ?? 0),
             "custom" => custom?.At("fore_color_custom").Text() ?? s.At("fore_color_custom").Text(),
             "box_color" => color,
-            "overlay_tint" => overlayColor,
+            "borderless" => CompositeOverlay(color, foreOverlayPath),
             "none" => "",
             _ => AutoColor(color, true)
         };
@@ -169,7 +169,7 @@ internal sealed class DefinitionWriter
         {
             "custom" => custom?.At("back_color_custom").Text() ?? s.At("back_color_custom").Text(),
             "box_color" => color,
-            "frameless" => overlayColor,
+            "borderless" => CompositeOverlay(color, backOverlayPath),
             "none" => "",
             _ => AutoColor(color, false)
         };
@@ -311,6 +311,13 @@ internal sealed class DefinitionWriter
         catch{return fallback;}
     }
 
+    private static string ResolveOverlayPath(JsonNode? node, string primaryKey)
+    {
+        string path = node.At(primaryKey).Text().Trim();
+        if (!string.IsNullOrEmpty(path)) return path;
+        return node.At("overlay_image_path").Text().Trim();
+    }
+
     private static void ValidateOverlaySelections(JsonNode? categories)
     {
         foreach((string key,_) in new[]{("title",0),("difficulty",0),("status",0),("collection",0),("custom",0)})
@@ -318,16 +325,20 @@ internal sealed class DefinitionWriter
             JsonNode? category=categories.At(key);
             if(!category.At("enabled").Flag())continue;
             JsonNode? style=category.At("box_style");
-            RequireOverlay(style.At("fore_color_mode").Text(),style.At("back_color_mode").Text(),style.At("overlay_image_path").Text());
+            RequireOverlay(style.At("fore_color_mode").Text(), ResolveOverlayPath(style, "fore_color_overlay_path"));
+            RequireOverlay(style.At("back_color_mode").Text(), ResolveOverlayPath(style, "back_color_overlay_path"));
             foreach(JsonNode? folder in category.ArrayAt("custom_folders"))
-                RequireOverlay(folder.At("fore_color_mode").Text(),folder.At("back_color_mode").Text(),folder.At("overlay_image_path").Text());
+            {
+                RequireOverlay(folder.At("fore_color_mode").Text(), ResolveOverlayPath(folder, "fore_color_overlay_path"));
+                RequireOverlay(folder.At("back_color_mode").Text(), ResolveOverlayPath(folder, "back_color_overlay_path"));
+            }
         }
     }
 
-    private static void RequireOverlay(string fore,string back,string path)
+    private static void RequireOverlay(string mode, string path)
     {
-        if(fore=="overlay_tint"||back=="frameless")
-            if(string.IsNullOrWhiteSpace(path)||!File.Exists(path))throw new FileNotFoundException("「オーバーレイに馴染む色」または「フチなし」を使う設定ではOverlay画像の指定が必要です。",path);
+        if(Configuration.NormalizeColorMode(mode)=="borderless")
+            if(string.IsNullOrWhiteSpace(path)||!File.Exists(path))throw new FileNotFoundException("「背景同化 / オーバーレイに馴染む色」または「フチなし」を使う設定ではOverlay画像の指定が必要です。",path);
     }
 
     private static readonly (double X, string Color)[] Spectrum =

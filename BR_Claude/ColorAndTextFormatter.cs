@@ -1,13 +1,17 @@
+using System.Collections.Concurrent;
+using System.Drawing;
 using System.Globalization;
 
 namespace BeatmapRespacer.Logic;
 
 public readonly record struct Rgb(int R, int G, int B);
 
-/// <summary>HSL変換による #FORECOLOR/#BACKCOLOR 自動計算、難易度スペクトル単色算出、#EXPLANATION の整形。</summary>
+/// <summary>HSL変換による #FORECOLOR/#BACKCOLOR 自動計算、オーバーレイ合成、難易度スペクトル単色算出、#EXPLANATION の整形。</summary>
 public static class ColorAndTextFormatter
 {
     private const double Gamma = 2.2;
+    private readonly record struct OverlayCacheEntry(DateTime LastWriteUtc, Color SampledArgb);
+    private static readonly ConcurrentDictionary<string, OverlayCacheEntry> OverlayCache = new(StringComparer.OrdinalIgnoreCase);
 
     // ---- 難易度カラー (osu! 難易度スペクトル) ----
     private static readonly (double Lo, double Hi, string C0, string C1)[] DiffSegments =
@@ -72,6 +76,101 @@ public static class ColorAndTextFormatter
         var (h, s, l) = ToHsl(rgb);
         double nl = l >= 0.20 ? l - 0.20 : l + 0.20;
         return ToHex(FromHsl(h, s, nl));
+    }
+
+    /// <summary>#BOXCOLOR と同じ色。box が null なら fallback。</summary>
+    public static string SameAsBoxColor(string? boxHex, string fallback) =>
+        boxHex != null && TryParseHex(boxHex, out var rgb) ? ToHex(rgb) : fallback;
+
+    /// <summary>オーバーレイ画像の色を #BOXCOLOR 上にアルファ合成（Porter-Duff Source-Over）して算出する。</summary>
+    public static string BorderlessColor(string? boxHex, string? overlayImagePath, string fallback, out bool usedOverlay)
+    {
+        var baseRgb = boxHex != null && TryParseHex(boxHex, out var parsed)
+            ? parsed
+            : Parse(fallback);
+
+        if (!TrySampleOverlayColor(overlayImagePath, out Color overlay))
+        {
+            usedOverlay = false;
+            return ToHex(baseRgb);
+        }
+
+        usedOverlay = true;
+        double a = overlay.A / 255.0;
+        double inv = 1.0 - a;
+        int r = Math.Clamp((int)Math.Round(overlay.R * a + baseRgb.R * inv), 0, 255);
+        int g = Math.Clamp((int)Math.Round(overlay.G * a + baseRgb.G * inv), 0, 255);
+        int b = Math.Clamp((int)Math.Round(overlay.B * a + baseRgb.B * inv), 0, 255);
+        return ToHex(new Rgb(r, g, b));
+    }
+
+    private static bool TrySampleOverlayColor(string? imagePath, out Color sampledArgb)
+    {
+        sampledArgb = Color.Empty;
+        if (string.IsNullOrWhiteSpace(imagePath)) return false;
+
+        string trimmed = imagePath.Trim().Trim('"');
+        if (!File.Exists(trimmed)) return false;
+
+        try
+        {
+            DateTime lastWrite = File.GetLastWriteTimeUtc(trimmed);
+            if (OverlayCache.TryGetValue(trimmed, out var cached) && cached.LastWriteUtc == lastWrite)
+            {
+                sampledArgb = cached.SampledArgb;
+                return true;
+            }
+
+            using var stream = new FileStream(trimmed, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var bmp = new Bitmap(stream);
+            if (bmp.Width <= 0 || bmp.Height <= 0) return false;
+
+            Color center = bmp.GetPixel(bmp.Width / 2, bmp.Height / 2);
+            if (center.A > 0)
+            {
+                sampledArgb = center;
+            }
+            else
+            {
+                long sumA = 0, sumR = 0, sumG = 0, sumB = 0, count = 0;
+                int xStart = bmp.Width / 4;
+                int xEnd = Math.Max(xStart + 1, bmp.Width * 3 / 4);
+                int yStart = bmp.Height / 4;
+                int yEnd = Math.Max(yStart + 1, bmp.Height * 3 / 4);
+                int stepX = Math.Max(1, (xEnd - xStart) / 32);
+                int stepY = Math.Max(1, (yEnd - yStart) / 16);
+
+                for (int y = yStart; y < yEnd; y += stepY)
+                {
+                    for (int x = xStart; x < xEnd; x += stepX)
+                    {
+                        Color p = bmp.GetPixel(x, y);
+                        if (p.A > 0)
+                        {
+                            sumA += p.A;
+                            sumR += p.R;
+                            sumG += p.G;
+                            sumB += p.B;
+                            count++;
+                        }
+                    }
+                }
+
+                if (count == 0) return false;
+                sampledArgb = Color.FromArgb(
+                    (int)Math.Round((double)sumA / count),
+                    (int)Math.Round((double)sumR / count),
+                    (int)Math.Round((double)sumG / count),
+                    (int)Math.Round((double)sumB / count));
+            }
+
+            OverlayCache[trimmed] = new OverlayCacheEntry(lastWrite, sampledArgb);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     // ---- 色ユーティリティ ----
