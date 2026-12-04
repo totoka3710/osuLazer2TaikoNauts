@@ -81,9 +81,16 @@ BR_Antigravity\bin\Release\net10.0-windows\win-x64\publish\BeatmapRespacer.exe
 - **フリーワード検索**: `Title`, `TitleUnicode`, `Artist`, `ArtistUnicode`, `Source`, `Tags`, `UserTags`, `Author.Username`, `DifficultyName` の部分一致（大文字小文字区別なし）。
 - **フレーズ検索**: `"Taiko no Tatsujin"` のように `""` で囲むと空白込みの連続文字列として検索（`""` 内では条件演算子を無効化）。
 - **論理演算**: スペース区切りは `AND` 結合、大文字 `OR` で挟まれた隣接条件は先に `OR` グループとして結合。
-  - 例: `太鼓の達人 OR "Taiko no Tatsujin" かめりあ OR Camellia BPM>="200" StarRating>="4.80" StarRating<"5.30"`
+  - 例: `太鼓の達人 OR "Taiko no Tatsujin" かめりあ OR Camellia BPM>="200" StarRating>="8.80" StarRating<"10.30"`
 - **対応演算子**: `=`, `!=`, `>`, `>=`, `<`, `<=`
 - **主な対応属性**:
   - 数値系: `StarRating` (`star`, `stars`), `BPM` (`bpm`), `OverallDifficulty` (`od`), `ApproachRate` (`ar`), `CircleSize` (`cs`), `DrainRate` (`hp`, `drain`), `Length` (`length` ※秒単位、`180`, `3m`, `2:30`, `90000ms` 等に対応), `BeatDivisor` (`divisor`), `TotalObjectCount` (`objects`), `OnlineID` (`id`), `Status` (`status`)
   - 文字列・ステータス系: `title`, `titleunicode`, `artist`, `artistunicode`, `creator` (`mapper`, `author`), `source`, `tag` (`tags`), `diff` (`difficulty`, `version`), `status=ranked` (`r`, `qualified`/`q`, `loved`/`l`, `pending`/`p`, `wip`/`w`, `graveyard`/`g`, `unknown`)
 - **難易度競合ルール**: ワード入力欄に `StarRating` / `stars` 条件が含まれる場合、フィルタリングはワード入力欄を優先します（`#BOXCOLOR` の「難易度の平均値の色」計算には引き続き最低・最高難易度入力欄の平均値を使用します）。
+
+
+
+
+
+---
+Made by Gemiin 4 Neon Extra High in Antigravity

@@ -1,6 +1,6 @@
 # BeatmapRespacer (Codex)
 
-BeatmapRespacer は `osuTaiko/manifest.json` と osu!lazer の `client.realm` を読み、TaikøNauts 用の `category.def`、`box.def`、`order.def` を作る Windows アプリです。このフォルダーの実装は独自のコードで、`BR_Antigravity` のソースやバイナリを参照・同梱していません。
+BeatmapRespacer は `osuTaiko/manifest.json` と osu!lazer の `client.realm` を読み、TaikøNauts 用の `category.def`、`box.def`、`order.def` を作る Windows アプリです。
 
 ## 起動
 
@@ -32,3 +32,10 @@ dotnet publish -c Release
 ```
 
 発行EXEは `bin/Release/net10.0-windows/win-x64/publish/BeatmapRespacer.Codex.exe` です。PDBシンボルはEXEに埋め込み、アプリのアイコンもEXEに設定します。
+
+
+
+
+
+---
+Made by 6 Luna High in Codex

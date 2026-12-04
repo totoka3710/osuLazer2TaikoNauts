@@ -1,6 +1,6 @@
 # BeatmapRespacer (Claude版)
 
-`BeatmapLinker`(旧称 osuLazer2TaikoNauts)が同期した `osuTaiko` フォルダーと osu!lazer の `client.realm` から、
+`BeatmapLinker`が同期した `osuTaiko` フォルダーと osu!lazer の `client.realm` から、
 TaikøNauts 用の `category.def` / `box.def` / `order.def` を自動生成する独立ツールです。
 タイトル順・難易度順・ステータス別・コレクション・カスタムの各カテゴリーを作れます。
 
@@ -80,3 +80,10 @@ publish.bat
   ファイルが開けない場合は、エラーメッセージにその旨が表示されます。
 * Realm のプロパティ名は osu!lazer のスキーマ(`BeatmapSet` / `Beatmap` / `BeatmapMetadata` / `BeatmapCollection` など)に依存します。
   読み取れなかったプロパティは警告ログに出ます。
+
+
+
+
+
+---
+Made by Sonnet 5.5 medium in Desktop app
