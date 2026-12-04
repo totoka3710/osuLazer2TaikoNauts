@@ -34,3 +34,10 @@ __pycache__/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# お試しで作成したファイル
+BR_Claude2
+BR_Claude3
+
+# ビルド成果物は別で配布
+**/[Pp]ublish
